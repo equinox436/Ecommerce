@@ -61,7 +61,11 @@ async def _build_recommendations(user_id: str, repo: ProductRepository, limit: i
         recs     = await repo.trending(limit)
         strategy = "popularity_fallback"
 
-    return {"user_id": user_id, "recommendations": recs, "strategy": strategy}
+    return {
+        "user_id": user_id,
+        "recommendations": recs[:limit],
+        "strategy": strategy,
+    }
 
 
 async def _refresh_and_cache(redis: aioredis.Redis, user_id: str, repo: ProductRepository) -> None:
@@ -188,7 +192,8 @@ async def recommend(
     # Return cached result immediately if available (even stale from a prior run).
     if redis:
         try:
-            raw = await redis.get(f"recs:{user_id}")
+            cache_key = f"recs:{user_id}:{limit}"
+            raw = await redis.get(cache_key)
             if raw:
                 cached = json.loads(raw)
                 return RecommendationResponse(**cached, stale=False)
@@ -199,7 +204,7 @@ async def recommend(
     data = await _build_recommendations(user_id, repo, limit)
     if redis:
         try:
-            await redis.setex(f"recs:{user_id}", CACHE_TTL, json.dumps(data))
+            await redis.setex(cache_key, CACHE_TTL, json.dumps(data))
         except Exception:  # noqa: BLE001
             pass
 
