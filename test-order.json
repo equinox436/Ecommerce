@@ -1,0 +1,10 @@
+{
+  "shippingAddress": {
+    "street": "New Baneshwor",
+    "city": "Kathmandu",
+    "state": "Bagmati",
+    "zipCode": "44600",
+    "country": "Nepal"
+  },
+  "paymentMethod": "khalti"
+}
